@@ -1,15 +1,13 @@
 \lecture_date{01/12/2026}
 \chapter{Lecture 12}
 \section{First order methods}
-Our (unconstrained) optimisation problems are rarely ``exactly solvable'', unlike the linear least squares problem.
-% For example, \( (e^x \tan x + \sin x)' = e^x (\tan x + \sec^2 x) + \cos x \) is not easy to solve exactly.
-Let the quintic \( x^5 + 6x^3 + 4x^2 + 5x + 6 \) be the first derivative of some function. In general, quintic equations do not have solutions in radicals. Therefore, finding just the critical points can be a hard enough problem. Therefore, even functions whose derivatives are such simple functions are not easy to optimise. What to do now, as these kinds of equations usually arise in real-world applications? The idea is that instead of finding exact solutions, we try to approximate them. The justification is that even in high-stakes areas, e.g., aviation, sufficiently accurate approximate solutions can be used, provided that safety constraints are satisfied.
+Our (unconstrained) optimisation problems are rarely ``exactly solvable'', unlike the linear least squares problem. Let the quintic \( x^5 + 6x^3 + 4x^2 + 5x + 6 \) be the first derivative of some function. In general, quintic equations cannot be solved in radicals. Therefore, finding just the critical points can be a hard enough problem. So, even functions whose derivatives are simple polynomials are not necessarily easy to optimise. What to do now, as these kinds of problems usually arise in real-world applications? The idea is that instead of finding exact solutions, we try to approximate them. The justification is that even in high-stakes areas, e.g., aviation, sufficiently accurate approximate solutions can be used, provided that safety constraints are satisfied.
 
-Most numerical approximation methods are iterative: Newton-Raphson method, Gauss-Seidel method, etc. In general, in an iterative method, we first guess the solution and see how bad that solution is. And then somehow we try to update the initial guess and see again how bad the solution is, and repeat until we are satisfied with the approximation.
+Most numerical approximation methods are iterative: Newton-Raphson method, Gauss-Seidel method, etc. In general, in an iterative method, we first guess the solution and see how bad that solution is. And then somehow we try to update our guess and see again how bad the solution is, and repeat until we are satisfied with the approximation.
 
-In fact, these iterative methods are used to minimise the cost function \( L[\boldsymbol{\phi}] \) of machine learning models. One of the most famous iterative methods that is used in optimising loss functions is: ``gradient descent'', which we shall learn in this lecture. The process of iteratively updating the model parameters to minimise the loss function is called \emph{training} the model, as it basically minimises the value of the loss function for better prediction. The parameters \(\boldsymbol{\phi}\), for which an approximately minimum value of \(L\) is achieved during (pre)training, make up the learned parameters of the (pre)trained model. These parameters include weights and biases, e.g., GPT-3 has 175 billion parameters!
+In fact, these iterative methods are used to minimise the cost function \( L[\boldsymbol{\phi}] \) of machine learning models. One of the most famous iterative methods used in optimising loss functions is ``gradient descent'', which we shall learn in this lecture. The process of iteratively updating the model parameters to minimise the loss function is called \emph{training} the model, as it basically minimises the value of the loss function to better fit the training data. The parameters \(\boldsymbol{\phi}\), obtained by approximately minimising \(L\) during (pre)training, make up the learned parameters of the (pre)trained model. These parameters include weights and biases, e.g., GPT-3 has 175 billion parameters!
 
-This lecture and the next focus on first-order methods. Second-order methods are used less frequently in practical optimisation because computing, storing, and using second-order derivatives (Hessian) can be computationally expensive. Most training optimisers are modifications of gradient descent, in other words, ``boro bhai of gradient descent'', as described by Nafis Faisal sir.
+This lecture and the next focus on first-order methods. Second-order methods are used less frequently in large-scale machine learning because computing, storing, and using second-order derivatives (the Hessian) can be computationally expensive. Most training optimisers are modifications of gradient descent, in other words, ``boro bhai of gradient descent'', as described by Nafis Faisal sir.
 
 One caveat: these iterative methods do not necessarily reach a global minimum. In general, finding a global minimum is a hard problem.
 
@@ -54,15 +52,15 @@ Using this idea, let's try to figure out how to find a local minimum of the foll
 	\end{tikzpicture}
 \end{center}
 
-It has a local minimum at \( (x^\ast, f(x^\ast)) \). Notice the derivatives at \( x' \) and \( x'' \), we can make the following observations:
+It has a local minimum at \( x^\ast \). Notice the derivatives at \( x' \) and \( x'' \). We can make the following observations:
 
 \begin{enumerate}
-	\item When the derivative is negative at a point \( x \), the minimiser is in the positive direction of \( x \).
+	\item When the derivative is negative at a point \( x \), moving slightly in the positive direction of \( x \) decreases the value of the function.
 
-	\item When the derivative is positive at a point \( x \), the minimiser is in the negative direction of \( x \).
+	\item When the derivative is positive at a point \( x \), moving slightly in the negative direction of \( x \) decreases the value of the function.
 \end{enumerate}
 
-Therefore, at each iteration, we update our guess by moving in the direction opposite to the derivative. This gives us the following update equation:
+Therefore, at each iteration, we update our guess by moving in the direction opposite to the sign of the derivative. This gives us the following update equation:
 
 \begin{equation}
 	x^{(k+1)} = x^{(k)} - \alpha
@@ -70,7 +68,7 @@ Therefore, at each iteration, we update our guess by moving in the direction opp
 	\label{eq:motivating-example-behind-gradient-descent-1}
 \end{equation}
 
-Here, \( \alpha \) is a scalar factor that controls the step size (i.e., how far we move from our current guess). Choosing an appropriate step size is important, as moving too far can overshoot the nearby local minimum.\footnote{Unless, by luck, that takes us directly to the global minimum ;)} It is also known as the \emph{learning rate}. The above equation is called the \emph{update equation} or, in the context of machine learning, the \emph{parameter update equation}.
+Here, \( \alpha > 0 \) is called \emph{scaling factor of step size} that controls the step size (i.e., how far we move from our current guess). Choosing an appropriate value of \( \alpha \) is important, as moving too far can overshoot the nearby local minimum.\footnote{Unless, by luck, that takes us directly to the global minimum ;)} It is also known as the \emph{learning rate}. The above equation is called the \emph{update equation} or, in the context of machine learning, the \emph{parameter update equation}.
 
 This method is not very useful for real-world problems if we restrict ourselves to functions of a single variable. We need to extend this idea to multivariate functions. For example, GPT-3 (the 175-billion-parameter version) has billions of parameters. Optimising its loss function requires a method that works beyond functions of the form \( \mathbb{R} \to \mathbb{R} \).
 
@@ -79,27 +77,73 @@ Now the goal is to extend the method discussed in the previous section to functi
 \[
 	f: \mathbb{R}^n \to \mathbb{R}.
 \]
-From Taylor expansion:
+From the first-order Taylor expansion:
 \begin{equation}
-	f(\mathbf{x} + \Delta \mathbf{u}) \approx f(\mathbf{x}) + \nabla f(\mathbf{x}) \cdot \Delta \mathbf{u} = f(\mathbf{x}) + \lVert \nabla f(\mathbf{x}) \rVert \lVert \Delta \mathbf{u} \rVert \cos \theta.
+	f(\mathbf{x} + \Delta \mathbf{u}) \approx f(\mathbf{x}) + \nabla f(\mathbf{x}) \cdot \Delta \mathbf{u} = f(\mathbf{x}) + \lVert \nabla f(\mathbf{x}) \rVert \lVert \Delta \mathbf{u} \rVert \cos \theta,
 	\label{eq:gradient-descent-1}
 \end{equation}
-The value of \( f \) is minimised to a certain radius around  \( \mathbf{x} \) when angle between \( \mathbf{x} \) and \( \Delta \mathbf{u} \) is \( 180^\circ \). In other words, from \( \mathbf{x} \), local minima may be in the opposite direction to \( \nabla f(\mathbf{x}) \). So an equation of the form \autoref{eq:motivating-example-behind-gradient-descent-1} works for multivariate case:
+where \( \theta \) is the angle between \( \nabla f(\mathbf{x}) \) and \( \Delta \mathbf{u} \).
+
+For a fixed, sufficiently small \( \lVert \Delta \mathbf{u} \rVert \), the first-order approximation of \( f(\mathbf{x} + \Delta \mathbf{u}) \) is minimised when this angle is \( 180^\circ \), provided that \( \nabla f(\mathbf{x}) \neq \mathbf{0} \). In other words, the direction in which \( f \) decreases most rapidly at \( \mathbf{x} \) is the direction opposite to \( \nabla f(\mathbf{x}) \). So an equation of the form \autoref{eq:motivating-example-behind-gradient-descent-1} works for the multivariate case:
 \begin{equation}
 	\mathbf{x}^{(k+1)} = \mathbf{x}^{(k)} - \alpha \nabla f(\mathbf{x}^{(k)}),
 	\label{eq:gradient-descent-2}
 \end{equation}
 which can be (index-wise) rewritten as
-% \begin{equation}
-% 	x^{(k+1)}_i = x^{(k)}_i - \alpha \begin{bmatrix} \left.\frac{\partial f}{\partial x_1}\right|_{\mathbf{x}^{(k)}}\\ \left.\frac{\partial f}{\partial x_2}\right|_{\mathbf{x}^{(k)}}\\ \vdots \\  \left.\frac{\partial f}{\partial x_n}\right|_{\mathbf{x}^{(k)}}\end{bmatrix}.
-% 	\label{eq:gradient-descent-3}
-% \end{equation}
-%
+
 \begin{equation}
 	x^{(k+1)}_i = x^{(k)}_i - \alpha \left.\frac{\partial f}{\partial x_i}\right|_{\mathbf{x}^{(k)}}.
 	\label{eq:gradient-descent-4}
 \end{equation}
 \todo{A brief on backprop}
-\subsection{Adaptive moment estimation (Adam)}
-In the last section, we learnt about gradient descent and its scaling factor of step size/learning rate, denoted by \(\alpha\). But how do we choose \(\alpha\) so that it is neither too small to slow down convergence nor too large to overshoot a local minimum? Intuitively, different functions should require different learning rates. But we have something better: a modified gradient descent that adapts learning rate at each iteration for (hopefully) faster convergence while minimising the risk of overshooting!
 
+But how do we choose \(\alpha\) so that it is neither too small to slow down convergence nor too large to overshoot a local minimum? Intuitively, initially we might require a greater learning rate. Moreover, different components of the gradient might require different learning rates based on their values. Therefore, we have the following modified version of gradient descent.
+
+\subsection{AdaGrad}
+\textbf{Convention.}
+\begin{equation}
+	g_i^{(k)} = \left.\frac{\partial f}{\partial x_i}\right|_{\mathbf{x}^{(k)}}
+	\label{eq:adagrad-2}
+\end{equation}
+In this method, we update the parameters as follows:
+\begin{equation}
+	x^{(k+1)}_i = x^{(k)}_i - \alpha^{(k)}_i \left.\frac{\partial f}{\partial x_i}\right|_{\mathbf{x}^{(k)}},
+	\label{eq:adagrad-1}
+\end{equation}
+where
+\[
+	\alpha^{(k)}_i = \frac{\alpha}{\sqrt{s^{(k)}_i} + \epsilon},
+	\qquad
+	s^{(k)}_i = \sum_{j=0}^{k} \left(g^{(j)}_i\right)^2.
+\]
+Here, \( \alpha > 0 \) is the base learning rate.
+
+\begin{remark}\label{rem:adagrad-1}
+	\begin{itemize}
+		\item Each component of the gradient gets its own learning rate \( \alpha_i^{(k)} \) at each iteration \( k \).
+
+		\item Each learning rate \( \alpha_i^{(k)} \) is adapted based on the history of its corresponding gradient component \( g_i \). Therefore, the learning rate of each component is adapted according to its own behaviour throughout the iterations.
+
+		\item Components with larger accumulated squared gradients get smaller learning rates and vice versa.
+
+		\item \( \epsilon \) is a very small positive real number to avoid division by \( 0 \).
+	\end{itemize}
+\end{remark}
+
+\subsection{RMSProp}
+One problem with AdaGrad is that \( s_i^{(k)} \) is non-decreasing. Therefore, the learning rate \( \alpha_i^{(k)} \) can only decrease or remain constant as the iterations proceed, and might eventually become too small.
+
+Instead of giving equal importance to all previous squared gradients, what if we give more importance to the recent ones? This is the idea behind RMSProp.
+
+In this method, we update the parameters as follows:
+\begin{equation}
+	x^{(k+1)}_i = x^{(k)}_i - \alpha^{(k)}_i \left.\frac{\partial f}{\partial x_i}\right|_{\mathbf{x}^{(k)}},
+	\label{eq:adagrad-3}
+\end{equation}
+where
+\[
+	\alpha^{(k)}_i = \frac{\alpha}{\sqrt{s_i^{(k)}} + \epsilon},
+	\qquad
+	s_i^{(k)} = \gamma s_i^{(k-1)} + (1-\gamma)\left(g_i^{(k)}\right)^2.
+\]
+Here, \( 0 < \gamma < 1 \) is the decay factor using taken to be \( \gamma = 0.9 \)\footnote{You do not need to memorise this value, as it will be given in the exam. \( \gamma = 0.9 \) is widely used because it is empirically found to work the best.} and \( s_i^{(-1)} = 0 \).
